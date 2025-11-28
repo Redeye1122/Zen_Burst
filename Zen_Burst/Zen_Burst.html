@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zen Burst - Mind Refresh</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #0f0c29; /* Deep calming purple/black */
+            background: linear-gradient(to bottom, #24243e, #302b63, #0f0c29);
+            cursor: crosshair;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        #canvas {
+            display: block;
+        }
+
+        .instructions {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 20px;
+            pointer-events: none;
+            user-select: none;
+            transition: opacity 1s;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="instructions" id="hint">Click or Drag to Clear Your Mind</div>
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const hint = document.getElementById('hint');
+
+        let width, height;
+        let particles = [];
+
+        // Resize handling
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // Color Palette (Neon/Pastel mix)
+        const colors = [
+            '#00f260', '#0575E6', '#e100ff', '#ff0076', '#40E0D0', '#FF8C00'
+        ];
+
+        class Particle {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                // Random angle and speed
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 3 + 1;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                
+                this.life = 100; // How long it lasts
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+                this.size = Math.random() * 4 + 2;
+                this.decay = Math.random() * 0.03 + 0.01; // Fade speed
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                
+                // Slow down slightly (friction)
+                this.vx *= 0.96;
+                this.vy *= 0.96;
+
+                this.life -= 1.5;
+                this.size -= this.decay;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, Math.max(0, this.size), 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                // Add glow effect
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = this.color;
+                ctx.fill();
+                ctx.shadowBlur = 0; // Reset for performance
+            }
+        }
+
+        function createBurst(x, y) {
+            // Create 15 particles per click
+            for (let i = 0; i < 15; i++) {
+                particles.push(new Particle(x, y));
+            }
+            // Fade out text on first interaction
+            hint.style.opacity = 0;
+        }
+
+        // Animation Loop
+        function animate() {
+            // Create trails by not clearing completely
+            ctx.fillStyle = 'rgba(15, 12, 41, 0.2)'; 
+            ctx.fillRect(0, 0, width, height);
+
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+
+                // Remove dead particles
+                if (particles[i].life <= 0 || particles[i].size <= 0) {
+                    particles.splice(i, 1);
+                    i--;
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+
+        // Mouse Interactions
+        let isMouseDown = false;
+
+        window.addEventListener('mousedown', (e) => {
+            isMouseDown = true;
+            createBurst(e.clientX, e.clientY);
+        });
+
+        window.addEventListener('mouseup', () => {
+            isMouseDown = false;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (isMouseDown) {
+                createBurst(e.clientX, e.clientY);
+            }
+        });
+
+        // Touch support for mobile
+        window.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            for (let i = 0; i < e.touches.length; i++) {
+                createBurst(e.touches[i].clientX, e.touches[i].clientY);
+            }
+        }, {passive: false});
+
+        window.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            for (let i = 0; i < e.touches.length; i++) {
+                createBurst(e.touches[i].clientX, e.touches[i].clientY);
+            }
+        }, {passive: false});
+
+        animate();
+    </script>
+</body>
+</html>
